@@ -69,6 +69,12 @@ export type QuestionProps = Omit<
 };
 
 const EMPTY_VALUE: QuestionValue = { selectedValues: [], text: "" };
+const ARROW_KEY_DIRECTIONS: Record<string, number> = {
+  ArrowDown: 1,
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -1,
+};
 
 const getSelectedValues = (
   currentValues: readonly string[],
@@ -204,13 +210,52 @@ export type QuestionOptionsProps = HTMLAttributes<HTMLDivElement>;
 
 export const QuestionOptions = ({
   className,
+  onKeyDown,
   ...props
 }: QuestionOptionsProps) => {
   const { selectionMode } = useQuestion();
+  const handleKeyDown = useCallback<
+    NonNullable<QuestionOptionsProps["onKeyDown"]>
+  >(
+    (event) => {
+      onKeyDown?.(event);
+      if (event.defaultPrevented || selectionMode !== "single") {
+        return;
+      }
+      const direction = ARROW_KEY_DIRECTIONS[event.key];
+      if (!direction || !(event.target instanceof Element)) {
+        return;
+      }
+      const currentOption = event.target.closest<HTMLButtonElement>(
+        'button[role="radio"]'
+      );
+      if (!currentOption) {
+        return;
+      }
+      const options = [
+        ...event.currentTarget.querySelectorAll<HTMLButtonElement>(
+          'button[role="radio"]:not(:disabled)'
+        ),
+      ];
+      const currentIndex = options.indexOf(currentOption);
+      if (currentIndex === -1) {
+        return;
+      }
+      event.preventDefault();
+      const nextOption =
+        options[(currentIndex + direction + options.length) % options.length];
+      nextOption.focus();
+      if (nextOption.getAttribute("aria-checked") !== "true") {
+        nextOption.click();
+      }
+    },
+    [onKeyDown, selectionMode]
+  );
 
   return (
     <div
       className={cn("flex flex-wrap gap-2", className)}
+      onKeyDown={handleKeyDown}
       role={selectionMode === "single" ? "radiogroup" : "group"}
       {...props}
     />
