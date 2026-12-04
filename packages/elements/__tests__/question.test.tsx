@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
 
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -12,7 +12,61 @@ import {
   QuestionSubmit,
 } from "../src/question";
 
+const preventNavigation = (event: KeyboardEvent<HTMLDivElement>) => {
+  event.preventDefault();
+};
+
 describe("question", () => {
+  it.each([
+    ["ArrowRight", "East", "West"],
+    ["ArrowLeft", "West", "East"],
+    ["ArrowDown", "East", "West"],
+    ["ArrowUp", "West", "East"],
+    ["ArrowRight", "North", "East"],
+    ["ArrowLeft", "East", "North"],
+  ])(
+    "moves focus and selection with %s from %s to %s",
+    async (key, from, to) => {
+      const user = userEvent.setup();
+      render(
+        <Question>
+          <QuestionOptions aria-label="Region">
+            <QuestionOption value="east">East</QuestionOption>
+            <QuestionOption disabled value="central">
+              Central
+            </QuestionOption>
+            <QuestionOption value="west">West</QuestionOption>
+            <QuestionOption value="north">North</QuestionOption>
+          </QuestionOptions>
+        </Question>
+      );
+      const source = screen.getByRole("radio", { name: from });
+      const target = screen.getByRole("radio", { name: to });
+      await user.click(source);
+      await user.keyboard(`{${key}}`);
+      expect(target).toHaveFocus();
+      expect(target).toHaveAttribute("aria-checked", "true");
+      expect(source).toHaveAttribute("aria-checked", "false");
+    }
+  );
+
+  it("lets consumers prevent arrow-key navigation", async () => {
+    const user = userEvent.setup();
+    render(
+      <Question>
+        <QuestionOptions onKeyDown={preventNavigation}>
+          <QuestionOption value="east">East</QuestionOption>
+          <QuestionOption value="west">West</QuestionOption>
+        </QuestionOptions>
+      </Question>
+    );
+    const east = screen.getByRole("radio", { name: "East" });
+    await user.click(east);
+    await user.keyboard("{ArrowRight}");
+    expect(east).toHaveFocus();
+    expect(east).toHaveAttribute("aria-checked", "true");
+  });
+
   it("submits one selected option", async () => {
     const user = userEvent.setup();
     const handleSubmit = vi.fn();
