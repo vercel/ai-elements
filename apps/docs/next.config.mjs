@@ -7,29 +7,16 @@ const config = {
   redirects() {
     return [
       {
-        destination: "/",
-        permanent: true,
-        source: "/overview",
-      },
-      {
-        destination: "/examples/chatbot",
-        permanent: true,
-        source: "/examples",
-      },
-      {
-        destination: "/components/attachments",
-        permanent: true,
-        source: "/components",
-      },
-      {
-        destination: "/examples/chatbot",
-        permanent: true,
-        source: "/components/chatbot",
-      },
-      {
         destination: "https://ui.shadcn.com/docs/components/radix/spinner",
         permanent: true,
         source: "/components/loader",
+      },
+      // The docs moved to shadcn/ui. Only the registry stays here so the
+      // CLI and `shadcn add https://elements.ai-sdk.dev/api/registry/*` keep working.
+      {
+        destination: "https://ui.shadcn.com/docs/ai-elements",
+        permanent: true,
+        source: "/:path((?!api/registry(?:/|$)).*)",
       },
     ];
   },
