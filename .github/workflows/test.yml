@@ -32,7 +32,8 @@ jobs:
 
   test:
     name: Run Tests (Node.js ${{ matrix.node-version }})
-    runs-on: ubuntu-latest
+    # Playwright 1.58 can't install browsers on ubuntu-latest (26.04) yet.
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
