@@ -41,7 +41,7 @@
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-player": "^3.4.0",
-    "rehype-harden": "^1.1.7",
+    "rehype-harden": "^1.1.11",
     "remark": "^15.0.1",
     "remark-gfm": "^4.0.1",
     "remark-mdx": "^3.1.1",
