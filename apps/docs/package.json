@@ -48,7 +48,7 @@
     "shadcn": "^3.8.2",
     "shiki": "3.22.0",
     "sonner": "^2.0.7",
-    "streamdown": "^2.1.0",
+    "streamdown": "^2.8.3",
     "ts-morph": "^27.0.2",
     "vaul": "^1.1.2",
     "zod": "^4.3.6"
