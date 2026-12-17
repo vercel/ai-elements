@@ -2776,6 +2776,100 @@ describe("promptInputActionAddAttachments", () => {
 
     expect(screen.getByText("Upload files")).toBeInTheDocument();
   });
+
+  it("opens the file picker when the menu item is clicked", async () => {
+    setupPromptInputTests();
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const inputClick = vi
+      .spyOn(HTMLInputElement.prototype, "click")
+      .mockImplementation(vi.fn());
+
+    render(
+      <PromptInput onSubmit={onSubmit}>
+        <PromptInputBody>
+          <PromptInputActionMenu>
+            <PromptInputActionMenuTrigger />
+            <PromptInputActionMenuContent>
+              <PromptInputActionAddAttachments />
+            </PromptInputActionMenuContent>
+          </PromptInputActionMenu>
+          <PromptInputTextarea />
+        </PromptInputBody>
+      </PromptInput>
+    );
+
+    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByText("Add photos or files"));
+
+    expect(inputClick).toHaveBeenCalledOnce();
+    inputClick.mockRestore();
+  });
+
+  it("opens the file picker on keyboard selection", async () => {
+    setupPromptInputTests();
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const inputClick = vi
+      .spyOn(HTMLInputElement.prototype, "click")
+      .mockImplementation(vi.fn());
+
+    render(
+      <PromptInput onSubmit={onSubmit}>
+        <PromptInputBody>
+          <PromptInputActionMenu>
+            <PromptInputActionMenuTrigger />
+            <PromptInputActionMenuContent>
+              <PromptInputActionAddAttachments />
+            </PromptInputActionMenuContent>
+          </PromptInputActionMenu>
+          <PromptInputTextarea />
+        </PromptInputBody>
+      </PromptInput>
+    );
+
+    // Open the menu from the keyboard so the first item receives focus
+    screen.getByRole("button").focus();
+    await user.keyboard("{Enter}");
+    await vi.waitFor(() => {
+      expect(screen.getByRole("menuitem")).toHaveFocus();
+    });
+    await user.keyboard("{Enter}");
+
+    expect(inputClick).toHaveBeenCalledOnce();
+    inputClick.mockRestore();
+  });
+
+  it("calls the consumer onClick and respects preventDefault", async () => {
+    setupPromptInputTests();
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const inputClick = vi
+      .spyOn(HTMLInputElement.prototype, "click")
+      .mockImplementation(vi.fn());
+    const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+
+    render(
+      <PromptInput onSubmit={onSubmit}>
+        <PromptInputBody>
+          <PromptInputActionMenu>
+            <PromptInputActionMenuTrigger />
+            <PromptInputActionMenuContent>
+              <PromptInputActionAddAttachments onClick={onClick} />
+            </PromptInputActionMenuContent>
+          </PromptInputActionMenu>
+          <PromptInputTextarea />
+        </PromptInputBody>
+      </PromptInput>
+    );
+
+    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByText("Add photos or files"));
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(inputClick).not.toHaveBeenCalled();
+    inputClick.mockRestore();
+  });
 });
 
 describe("promptInputActionAddScreenshot", () => {
@@ -2855,6 +2949,73 @@ describe("promptInputActionAddScreenshot", () => {
     });
     expect(screen.queryByText(/^screenshot-.*\.png$/)).not.toBeInTheDocument();
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it("captures a screenshot on keyboard selection", async () => {
+    setupPromptInputTests();
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const { getDisplayMedia } = setupScreenshotCaptureMock();
+
+    render(
+      <PromptInput onSubmit={onSubmit}>
+        <PromptInputBody>
+          <PromptInputAttachments>
+            {(attachment) => (
+              <div key={attachment.id}>{attachment.filename}</div>
+            )}
+          </PromptInputAttachments>
+          <PromptInputActionMenu>
+            <PromptInputActionMenuTrigger />
+            <PromptInputActionMenuContent>
+              <PromptInputActionAddScreenshot />
+            </PromptInputActionMenuContent>
+          </PromptInputActionMenu>
+          <PromptInputTextarea />
+        </PromptInputBody>
+      </PromptInput>
+    );
+
+    // Open the menu from the keyboard so the first item receives focus
+    screen.getByRole("button").focus();
+    await user.keyboard("{Enter}");
+    await vi.waitFor(() => {
+      expect(screen.getByRole("menuitem")).toHaveFocus();
+    });
+    await user.keyboard("{Enter}");
+
+    await vi.waitFor(() => {
+      expect(screen.getByText(/^screenshot-.*\.png$/)).toBeInTheDocument();
+    });
+    expect(getDisplayMedia).toHaveBeenCalledOnce();
+  });
+
+  it("skips capture when the consumer onClick prevents default", async () => {
+    setupPromptInputTests();
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const { getDisplayMedia } = setupScreenshotCaptureMock();
+    const onClick = vi.fn((event: React.MouseEvent) => event.preventDefault());
+
+    render(
+      <PromptInput onSubmit={onSubmit}>
+        <PromptInputBody>
+          <PromptInputActionMenu>
+            <PromptInputActionMenuTrigger />
+            <PromptInputActionMenuContent>
+              <PromptInputActionAddScreenshot onClick={onClick} />
+            </PromptInputActionMenuContent>
+          </PromptInputActionMenu>
+          <PromptInputTextarea />
+        </PromptInputBody>
+      </PromptInput>
+    );
+
+    await user.click(screen.getByRole("button"));
+    await user.click(screen.getByText("Take screenshot"));
+
+    expect(onClick).toHaveBeenCalledOnce();
+    expect(getDisplayMedia).not.toHaveBeenCalled();
   });
 });
 
