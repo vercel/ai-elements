@@ -150,7 +150,12 @@ export const MessageBranch = ({
   ...props
 }: MessageBranchProps) => {
   const [currentBranch, setCurrentBranch] = useState(defaultBranch);
-  const [branches, setBranches] = useState<ReactElement[]>([]);
+  const [branches, setBranchList] = useState<ReactElement[]>([]);
+
+  const setBranches = useCallback((next: ReactElement[]) => {
+    setBranchList(next);
+    setCurrentBranch((index) => Math.max(0, Math.min(index, next.length - 1)));
+  }, []);
 
   const handleBranchChange = useCallback(
     (newBranch: number) => {
@@ -181,7 +186,7 @@ export const MessageBranch = ({
       setBranches,
       totalBranches: branches.length,
     }),
-    [branches, currentBranch, goToNext, goToPrevious]
+    [branches, currentBranch, goToNext, goToPrevious, setBranches]
   );
 
   return (

@@ -188,7 +188,47 @@ describe("messageBranch", () => {
   });
 });
 
+const branchView = (count: number, initial = 2) => (
+  <MessageBranch defaultBranch={initial}>
+    <MessageBranchContent>
+      {["First", "Second", "Third"].slice(0, count).map((name) => (
+        <div key={name}>{name}</div>
+      ))}
+    </MessageBranchContent>
+    <MessageBranchSelector>
+      <MessageBranchPrevious />
+      <MessageBranchPage />
+      <MessageBranchNext />
+    </MessageBranchSelector>
+  </MessageBranch>
+);
+
 describe("messageBranchContent", () => {
+  it("keeps a valid selection as branches are removed and added", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(branchView(3));
+    expect(screen.getByText(THREE_OF_THREE_REGEX)).toBeInTheDocument();
+
+    rerender(branchView(2));
+    expect(screen.getByText(TWO_OF_TWO_REGEX)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: NEXT_REGEX }));
+    expect(screen.getByText(ONE_OF_TWO_REGEX)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: PREVIOUS_REGEX }));
+
+    rerender(branchView(1));
+    expect(screen.getByText("First").parentElement).not.toHaveClass("hidden");
+
+    rerender(branchView(0));
+    rerender(branchView(3));
+    expect(screen.getByText(ONE_OF_THREE_REGEX)).toBeInTheDocument();
+  });
+
+  it("preserves the selected branch when a later branch disappears", () => {
+    const { rerender } = render(branchView(3, 1));
+    rerender(branchView(2, 1));
+    expect(screen.getByText(TWO_OF_TWO_REGEX)).toBeInTheDocument();
+  });
+
   it("renders active branch", () => {
     render(
       <MessageBranch>
